@@ -82,6 +82,38 @@ Base URL: `http://localhost:5000/api/v1`
 | POST   | `/auth/register`  | Public    | Register a patient (password hashed with bcrypt, role always `patient`) |
 | POST   | `/auth/login`     | Public    | Verify password, return a JWT containing `id` and `role` (expires in 1h) |
 | GET    | `/auth/me`        | Logged in | Return the profile for the current token |
+| GET    | `/doctors`        | Public    | List doctors with fees |
+| PATCH  | `/doctors/:id`    | Doctor    | Toggle `isAvailable` (or set it with `{ "isAvailable": true/false }`) |
+| POST   | `/appointments`   | Patient   | Book an appointment |
+| GET    | `/appointments/my` | Patient  | List the logged-in patient's appointments, newest first |
+| PATCH  | `/appointments/:id/cancel` | Owner only | Cancel own appointment (403 if not the owner) |
+| PATCH  | `/appointments/:id/status` | Doctor | Move appointment to the next status |
+
+### Booking rules (`POST /appointments`)
+
+Body: `{ "doctorId": "<id>", "date": "YYYY-MM-DD", "timeSlot": "09:00", "visitType": "video" }`
+
+1. `validateAppointment` returns **400** before any database call if `doctorId` is not a valid ObjectId, the date is invalid or in the past, the slot is not one of `09:00 … 12:30`, or `visitType` is not `in-person`/`video`.
+2. **400** if the doctor does not exist or `isAvailable` is false.
+3. **409** if the doctor already has a non-cancelled appointment on that date and slot.
+4. The fee is computed on the server (any `fee` sent by the client is ignored): `consultationFee`, or `Math.round(consultationFee × 0.8)` for video. ₹500 → ₹400, ₹800 → ₹640.
+5. `appointmentNo` = `MS` + timestamp + 3 random digits; the appointment is saved and returned with **201**.
+
+### Status and cancellation rules
+- **Cancel** is allowed only while the status is `booked` (otherwise 400). A cancelled slot can be booked again by another patient.
+- **Status** moves forward one step only: `booked → checked-in → in-consultation → completed`. Backward or skipped moves, and changes to a completed or cancelled appointment, return 400. Send `{ "status": "<next status>" }`, or an empty body to advance one step.
+
+### Status codes used
+| Code | When |
+| ---- | ---- |
+| 200 | Successful read or update |
+| 201 | Patient registered, appointment booked |
+| 400 | Validation failure, invalid id (CastError), unavailable doctor, bad cancel or status move |
+| 401 | Missing, invalid or expired token; wrong login |
+| 403 | Wrong role, or cancelling someone else's appointment |
+| 404 | Unknown route, appointment or doctor not found |
+| 409 | Email already registered, slot already booked |
+| 500 | Unexpected server error (generic message, details only in the server log) |
 
 ### Middleware pipeline
 

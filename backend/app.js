@@ -6,6 +6,8 @@ const notFound = require('./middleware/notFound');
 const errorHandler = require('./middleware/errorHandler');
 
 const authRoutes = require('./routes/authRoutes');
+const doctorRoutes = require('./routes/doctorRoutes');
+const appointmentRoutes = require('./routes/appointmentRoutes');
 
 const app = express();
 
@@ -19,6 +21,8 @@ app.get('/api/v1/health', (req, res) => {
   res.status(200).json({ success: true, message: 'MediSlot API is running' });
 });
 app.use('/api/v1/auth', authRoutes);
+app.use('/api/v1/doctors', doctorRoutes);
+app.use('/api/v1/appointments', appointmentRoutes);
 
 // 3. Unknown routes -> 404, then the global error handler (always last)
 app.use(notFound);
