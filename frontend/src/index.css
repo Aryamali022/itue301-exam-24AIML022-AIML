@@ -369,9 +369,14 @@ h2 {
 
 .appt-details {
   display: grid;
-  grid-template-columns: repeat(4, 1fr);
-  gap: 8px;
+  grid-template-columns: repeat(4, auto);
+  justify-content: space-between;
+  gap: 8px 12px;
   margin: 0;
+}
+
+.appt-details dd {
+  white-space: nowrap;
 }
 
 .appt-details dt {
@@ -389,6 +394,84 @@ h2 {
   align-self: flex-start;
 }
 
+/* ---------- My appointments ---------- */
+.page-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+
+.page-head .btn {
+  text-decoration: none;
+}
+
+.filters {
+  display: flex;
+  gap: 16px;
+  align-items: flex-end;
+  flex-wrap: wrap;
+  margin-bottom: 20px;
+}
+
+.filters .field {
+  flex: 0 1 220px;
+}
+
+.filter-count {
+  margin: 0 0 8px auto;
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+
+.appt-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  gap: 16px;
+}
+
+.spaced {
+  margin-bottom: 16px;
+}
+
+.empty {
+  text-align: center;
+}
+
+.empty .btn {
+  display: inline-block;
+  text-decoration: none;
+}
+
+.loading-box {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 24px;
+  color: var(--muted);
+}
+
+.spinner {
+  width: 20px;
+  height: 20px;
+  border: 3px solid var(--border);
+  border-top-color: var(--primary);
+  border-radius: 50%;
+  animation: spin 0.8s linear infinite;
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.alert a {
+  color: inherit;
+  font-weight: 600;
+}
+
 /* ---------- Doctor panel ---------- */
 .placeholder {
   border-style: dashed;
@@ -396,7 +479,7 @@ h2 {
 
 @media (max-width: 560px) {
   .appt-details {
-    grid-template-columns: repeat(2, 1fr);
+    grid-template-columns: repeat(2, auto);
   }
 
   .nav-links {

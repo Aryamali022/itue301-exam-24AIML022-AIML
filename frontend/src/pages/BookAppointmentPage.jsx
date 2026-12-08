@@ -1,10 +1,15 @@
 import { useEffect, useState } from 'react'
-import api, { getErrorMessage } from '../api/client'
+import { Link, useNavigate } from 'react-router-dom'
+import api, { authHeader, getErrorMessage } from '../api/client'
+import { useAuth } from '../hooks/useAuth'
 import { TIME_SLOTS } from '../utils/constants'
 import { calculateFee } from '../utils/fee'
 import { todayISO } from '../utils/date'
 
 function BookAppointmentPage() {
+  const { token, logout } = useAuth()
+  const navigate = useNavigate()
+
   // Doctor list for the dropdown (public endpoint, cached on the server)
   const [doctors, setDoctors] = useState([])
   const [loadingDoctors, setLoadingDoctors] = useState(true)
@@ -17,6 +22,8 @@ function BookAppointmentPage() {
   const [visitType, setVisitType] = useState('in-person')
 
   const [message, setMessage] = useState(null) // { type: 'success' | 'error', text }
+  const [bookedNo, setBookedNo] = useState('') // appointmentNo returned by the server
+  const [submitting, setSubmitting] = useState(false)
 
   useEffect(() => {
     api
@@ -31,14 +38,36 @@ function BookAppointmentPage() {
   const selectedDoctor = doctors.find((d) => d._id === doctorId)
   const payableFee = selectedDoctor ? calculateFee(selectedDoctor.consultationFee, visitType) : null
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault()
+    setMessage(null)
+    setBookedNo('')
     if (!doctorId || !date || !timeSlot) {
       setMessage({ type: 'error', text: 'Please choose a doctor, date and time slot.' })
       return
     }
-    // Sending the booking to POST /api/v1/appointments is wired up in the next phase
-    setMessage({ type: 'success', text: 'Form is complete. Booking will be sent to the API in the next step.' })
+
+    setSubmitting(true)
+    try {
+      // No fee is sent: the server calculates it from the doctor and visit type
+      const { data } = await api.post(
+        '/appointments',
+        { doctorId, date, timeSlot, visitType },
+        { headers: authHeader(token) }
+      )
+      setBookedNo(data.appointment.appointmentNo)
+      setTimeSlot('') // that slot is now taken
+    } catch (err) {
+      if (err.response?.status === 401) {
+        logout()
+        navigate('/', { replace: true })
+        return
+      }
+      // Shows the server's message, e.g. 409 "…already booked at 09:00…"
+      setMessage({ type: 'error', text: getErrorMessage(err, 'Unable to book the appointment.') })
+    } finally {
+      setSubmitting(false)
+    }
   }
 
   return (
@@ -120,8 +149,15 @@ function BookAppointmentPage() {
 
             {message && <p className={`alert alert-${message.type}`}>{message.text}</p>}
 
-            <button type="submit" className="btn btn-primary">
-              Book Appointment
+            {bookedNo && (
+              <div className="alert alert-success">
+                Appointment booked! Your appointment number is <strong>{bookedNo}</strong>.{' '}
+                <Link to="/my-appointments">View my appointments</Link>
+              </div>
+            )}
+
+            <button type="submit" className="btn btn-primary" disabled={submitting}>
+              {submitting ? 'Booking…' : 'Book Appointment'}
             </button>
           </form>
         )}
