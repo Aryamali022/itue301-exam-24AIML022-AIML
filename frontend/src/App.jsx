@@ -1,31 +1,28 @@
-import { useEffect, useState } from 'react'
-import axios from 'axios'
+import { Navigate, Route, Routes } from 'react-router-dom'
+import NavBar from './components/NavBar'
+import ProtectedRoute from './components/ProtectedRoute'
+import LoginPage from './pages/LoginPage'
+import BookAppointmentPage from './pages/BookAppointmentPage'
+import MyAppointmentsPage from './pages/MyAppointmentsPage'
+import DoctorPanel from './pages/DoctorPanel'
 
-// Phase 1 placeholder: confirms the React app can reach the Express API.
-// Routing, pages and auth are added in later phases.
 function App() {
-  const [status, setStatus] = useState('Checking API…')
-  const [ok, setOk] = useState(null)
-
-  useEffect(() => {
-    axios
-      .get(`${import.meta.env.VITE_API_URL}/health`)
-      .then((res) => {
-        setStatus(res.data.message)
-        setOk(true)
-      })
-      .catch(() => {
-        setStatus('Cannot reach the API. Is the backend running?')
-        setOk(false)
-      })
-  }, [])
-
   return (
-    <main className="container">
-      <h1>MediSlot</h1>
-      <p>Multi-speciality clinic appointment booking</p>
-      <p className={ok === null ? 'pill' : ok ? 'pill pill-ok' : 'pill pill-err'}>{status}</p>
-    </main>
+    <>
+      <NavBar />
+      <Routes>
+        <Route path="/" element={<LoginPage />} />
+
+        {/* Everything inside needs a token, otherwise ProtectedRoute redirects to / */}
+        <Route element={<ProtectedRoute />}>
+          <Route path="/book" element={<BookAppointmentPage />} />
+          <Route path="/my-appointments" element={<MyAppointmentsPage />} />
+          <Route path="/doctor" element={<DoctorPanel />} />
+        </Route>
+
+        <Route path="*" element={<Navigate to="/" replace />} />
+      </Routes>
+    </>
   )
 }
 

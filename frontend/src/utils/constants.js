@@ -1,0 +1,9 @@
+// Values shared across pages (must match the backend)
+
+export const TIME_SLOTS = ['09:00', '09:30', '10:00', '10:30', '11:00', '11:30', '12:00', '12:30']
+
+export const VISIT_TYPES = ['in-person', 'video']
+
+export const STATUSES = ['booked', 'checked-in', 'in-consultation', 'completed', 'cancelled']
+
+export const VIDEO_FEE_RATE = 0.8
