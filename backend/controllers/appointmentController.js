@@ -4,6 +4,8 @@ const AppError = require('../utils/AppError');
 const calculateFee = require('../utils/calculateFee');
 const generateAppointmentNo = require('../utils/generateAppointmentNo');
 const { STATUS_FLOW } = require('../config/constants');
+const appointmentEvents = require('../events/appointmentEvents');
+const { EVENTS } = require('../events/appointmentEvents');
 
 const DOCTOR_FIELDS = 'name specialization';
 
@@ -42,6 +44,15 @@ const bookAppointment = async (req, res) => {
   });
 
   await appointment.populate('doctorId', DOCTOR_FIELDS);
+
+  // Background work: fire the event and move on. The reminder listener runs
+  // asynchronously, so the 201 below is sent without waiting for it.
+  appointmentEvents.emit(EVENTS.BOOKED, {
+    appointmentNo: appointment.appointmentNo,
+    doctorName: doctor.name,
+    date: appointment.date.toISOString().slice(0, 10),
+    timeSlot: appointment.timeSlot,
+  });
 
   // (e) saved -> 201
   res.status(201).json({

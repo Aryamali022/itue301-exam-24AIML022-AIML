@@ -13,7 +13,12 @@ const app = express();
 
 // 1. Global middleware: requestLogger runs first so it sees every request
 app.use(requestLogger);
-app.use(cors({ origin: process.env.CLIENT_URL || 'http://localhost:5173' }));
+app.use(
+  cors({
+    origin: process.env.CLIENT_URL || 'http://localhost:5173',
+    exposedHeaders: ['X-Cache'], // lets the React app read the cache header
+  })
+);
 app.use(express.json());
 
 // 2. Routes (all under /api/v1)

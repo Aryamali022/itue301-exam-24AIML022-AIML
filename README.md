@@ -135,6 +135,20 @@ request → requestLogger → cors → express.json → route
 
 The password hash is never returned: the field has `select: false` and responses only include `id, name, email, phone, role`.
 
+## Caching and Background Events
+
+### In-memory cache (node-cache)
+- `utils/cache.js` holds one shared `NodeCache` with a **60-second TTL**.
+- `GET /doctors` first looks in the cache: found → `X-Cache: HIT`; not found → query MongoDB, store the result, `X-Cache: MISS`.
+- `PATCH /doctors/:id` deletes the cached key after saving, so the next `GET /doctors` is a **MISS** and shows the updated availability.
+
+### Event-driven reminder (EventEmitter)
+- `events/appointmentEvents.js`: a custom class extending Node's `EventEmitter`; one shared instance is exported. It has an `error` listener and `captureRejections: true`, so a failing listener cannot crash the server.
+- `listeners/reminderListener.js`: registered once at startup in `server.js`. It handles `appointment-booked` by simulating a 2-second SMS, logging `[REMINDER] start` and `[REMINDER] done` with timestamps. Errors are caught and logged as `[REMINDER] failed`.
+- `POST /appointments` emits `appointment-booked` with `appointmentNo`, doctor name, date and time slot after saving, then sends **201** without waiting for the reminder.
+
+Set `SIMULATE_REMINDER_FAILURE=true` in `backend/.env` to see a failure being caught while the API keeps responding.
+
 ## Environment Variables
 
 **backend/.env**
@@ -146,6 +160,7 @@ The password hash is never returned: the field has `select: false` and responses
 | JWT_SECRET     | a long random string                     |
 | JWT_EXPIRES_IN | 1h                                       |
 | CLIENT_URL     | http://localhost:5173                    |
+| SIMULATE_REMINDER_FAILURE | false (set true to demo error handling) |
 
 **frontend/.env**
 

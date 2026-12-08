@@ -1,11 +1,22 @@
 const Doctor = require('../models/Doctor');
 const AppError = require('../utils/AppError');
+const { cache, CACHE_KEYS } = require('../utils/cache');
 
 // GET /api/v1/doctors  (public): list doctors with fees
-// (node-cache with an X-Cache header is added in Phase 5)
+// Served from node-cache for 60s. X-Cache header: MISS = from MongoDB, HIT = from cache.
 const getDoctors = async (req, res) => {
+  const cached = cache.get(CACHE_KEYS.DOCTORS);
+  if (cached) {
+    res.set('X-Cache', 'HIT');
+    return res.status(200).json(cached);
+  }
+
   const doctors = await Doctor.find().sort({ name: 1 }).select('-__v').lean();
-  res.status(200).json({ success: true, count: doctors.length, doctors });
+  const body = { success: true, count: doctors.length, doctors };
+
+  cache.set(CACHE_KEYS.DOCTORS, body); // uses the default 60s TTL
+  res.set('X-Cache', 'MISS');
+  res.status(200).json(body);
 };
 
 // PATCH /api/v1/doctors/:id  (doctor): toggle isAvailable
@@ -17,6 +28,9 @@ const toggleAvailability = async (req, res) => {
   const { isAvailable } = req.body || {};
   doctor.isAvailable = typeof isAvailable === 'boolean' ? isAvailable : !doctor.isAvailable;
   await doctor.save();
+
+  // Cache invalidation: the next GET /doctors is a MISS and shows the new availability
+  cache.del(CACHE_KEYS.DOCTORS);
 
   res.status(200).json({
     success: true,

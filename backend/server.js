@@ -3,6 +3,9 @@ require('dotenv').config({ quiet: true });
 const app = require('./app');
 const connectDB = require('./config/db');
 
+// Register background event listeners once at startup
+require('./listeners/reminderListener');
+
 const PORT = process.env.PORT || 5000;
 
 const start = async () => {
