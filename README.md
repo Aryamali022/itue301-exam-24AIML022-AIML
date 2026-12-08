@@ -34,6 +34,22 @@ npm run dev
 ```
 API runs at `http://localhost:5000/api/v1` (health check: `GET /api/v1/health`).
 
+### Seed the database
+```powershell
+cd backend
+npm run seed
+```
+This resets the `doctors` and `appointments` collections and creates the demo accounts below.
+
+| Seeded doctor     | Specialization | Fee (₹) | Available |
+| ----------------- | -------------- | ------- | --------- |
+| Dr. Meera Shah    | Cardiology     | 800     | Yes       |
+| Dr. Rohan Patel   | Dermatology    | 500     | Yes       |
+| Dr. Anjali Desai  | Paediatrics    | 600     | Yes       |
+| Dr. Vikram Joshi  | Orthopaedics   | 1000    | **No**    |
+
+Demo login accounts (doctor, admin and patient) are listed in [`backend/seed/seed.js`](backend/seed/seed.js). The doctor and admin roles are set directly in the database by the seed script; the public register endpoint always creates a patient.
+
 ### Frontend
 ```powershell
 cd frontend
@@ -42,6 +58,20 @@ copy .env.example .env
 npm run dev
 ```
 App runs at `http://localhost:5173`.
+
+## Database Design
+
+Three Mongoose models (`User`, `Doctor`, `Appointment`), all with `{ timestamps: true }`.
+
+| Model       | Key validation |
+| ----------- | -------------- |
+| User        | `name` required; `email` required, unique, lowercase, email pattern; `password` required, bcrypt-hashed, `select: false`; `phone` must match 10 digits; `role` enum patient \| doctor \| admin (default patient) |
+| Doctor      | `name`, `specialization` required; `consultationFee` required, min 100, max 5000; `isAvailable` default true |
+| Appointment | `appointmentNo` required, unique; `patientId` → User, `doctorId` → Doctor (both required); `date` required, stored at midnight UTC; `timeSlot` enum of the 8 slots (09:00–12:30); `visitType` enum in-person \| video (default in-person); `fee` min 0; `status` enum booked \| checked-in \| in-consultation \| completed \| cancelled (default booked) |
+
+Indexes on `Appointment`:
+- `{ doctorId: 1, date: 1, timeSlot: 1 }`: fast slot-clash check when booking
+- `{ patientId: 1, date: -1 }`: fast "my appointments" list, newest first
 
 ## Environment Variables
 
