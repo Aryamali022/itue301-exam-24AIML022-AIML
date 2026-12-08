@@ -73,6 +73,36 @@ Indexes on `Appointment`:
 - `{ doctorId: 1, date: 1, timeSlot: 1 }`: fast slot-clash check when booking
 - `{ patientId: 1, date: -1 }`: fast "my appointments" list, newest first
 
+## API Overview
+
+Base URL: `http://localhost:5000/api/v1`
+
+| Method | Endpoint          | Access    | Purpose |
+| ------ | ----------------- | --------- | ------- |
+| POST   | `/auth/register`  | Public    | Register a patient (password hashed with bcrypt, role always `patient`) |
+| POST   | `/auth/login`     | Public    | Verify password, return a JWT containing `id` and `role` (expires in 1h) |
+| GET    | `/auth/me`        | Logged in | Return the profile for the current token |
+
+### Middleware pipeline
+
+```
+request → requestLogger → cors → express.json → route
+                                                  ├─ authGuard        (protected routes: verifies Bearer JWT → req.user = { id, role })
+                                                  ├─ authorize(role)  (role-restricted routes: 403 if role not allowed)
+                                                  └─ controller
+        → notFound (404 for unknown routes) → errorHandler (registered last)
+```
+
+| Middleware      | File                          | Behaviour |
+| --------------- | ----------------------------- | --------- |
+| requestLogger   | `middleware/requestLogger.js` | Global. Logs `[METHOD] [PATH] [STATUS] [RESPONSE-TIME ms]` using `res.on('finish')` |
+| authGuard       | `middleware/authGuard.js`     | 401 if the token is missing, invalid or expired |
+| authorize       | `middleware/authorize.js`     | `authorize(...roles)`: 403 if `req.user.role` is not allowed |
+| notFound        | `middleware/notFound.js`      | 404 `{ success:false, message }` for unknown routes |
+| errorHandler    | `middleware/errorHandler.js`  | Structured JSON, no stack trace. Maps `ValidationError` → 400 (with `errors` list), `CastError` → 400, duplicate key `11000` → 409, bad JSON → 400, anything else → 500 |
+
+The password hash is never returned: the field has `select: false` and responses only include `id, name, email, phone, role`.
+
 ## Environment Variables
 
 **backend/.env**
